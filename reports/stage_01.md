@@ -123,21 +123,21 @@ uv run --locked src/main.py
 
 #### Полный проезд до цели
 
-<video src="raw/solve.mp4" controls preload="metadata" width="560"></video>
+<video src="res/solve.mp4" controls preload="metadata" width="560"></video>
 
-[Открыть запись MP4](raw/solve.mp4)
+[Открыть запись MP4](res/solve.mp4)
 
 #### Разгон
 
-![Разгон роботакси](raw/acceleration.gif)
+![Разгон роботакси](res/acceleration.gif)
 
 #### Поворот
 
-![Поворот роботакси](raw/rotate.gif)
+![Поворот роботакси](res/rotate.gif)
 
 #### Сброс эпизода
 
-![Сброс эпизода](raw/reset.gif)
+![Сброс эпизода](res/reset.gif)
 
 ---
 k.gainutdinov@innopolis.university
