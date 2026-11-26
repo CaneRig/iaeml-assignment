@@ -5,4 +5,4 @@ equinox
 flax        # use flax or equinox
 
 numpy
-pygame
+pygame-ce
