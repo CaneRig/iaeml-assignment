@@ -1,27 +1,42 @@
 import jax
+import pygame
+from jax import numpy as jnp
 
-from env.base import BaseEnv
-from utils.renderer import PygameFrontend
+from env.robotaxi import RobotaxiEnv
 from utils.autoreset import AutoResetWrapper
+from utils.renderer import PygameFrontend
 
 
-key = jax.random.PRNGKey(0)
-env_params, init_state = BaseEnv.init_params(
-    key=key,
-    map_id=1,
-    max_steps=1000,
-    discretization_scale=1,
-    path_length=100,
-    fps=60,
-    perception_radius=5.0,
-    num_ray_sensors=32,
-)
+class RobotaxiFrontend(PygameFrontend):
+    def handle_keys(self):
+        keys = pygame.key.get_pressed()
+        config = self.params.config
 
-env = AutoResetWrapper(BaseEnv, env_params, init_state)
+        accelerate = keys[pygame.K_UP] or keys[pygame.K_w]
+        brake = keys[pygame.K_DOWN] or keys[pygame.K_s]
+        left = keys[pygame.K_LEFT] or keys[pygame.K_a]
+        right = keys[pygame.K_RIGHT] or keys[pygame.K_d]
 
-# test parallel envs
-# TBD
+        acceleration = -config.max_braking if brake else config.max_acceleration * accelerate
+        steering = config.max_steering * (int(left) - int(right))
+        return jnp.array([acceleration, steering], dtype=jnp.float32)
 
-# test renderer
-frontend = PygameFrontend(env, env_params, init_state, eval_mode=False)
-frontend.run()
+
+def main():
+    key = jax.random.PRNGKey(0)
+    env_params, init_state = RobotaxiEnv.init_params(
+        key=key,
+        map_id=1,
+        max_steps=1000,
+        discretization_scale=1,
+        path_length=100,
+        fps=60,
+        perception_radius=5.0,
+        num_ray_sensors=32,
+    )
+    env = AutoResetWrapper(RobotaxiEnv, env_params, init_state)
+    RobotaxiFrontend(env, env_params, init_state).run()
+
+
+if __name__ == "__main__":
+    main()
