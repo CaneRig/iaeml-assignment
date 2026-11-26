@@ -24,16 +24,17 @@ One limitation at the moment is that sampling a new task will always result in r
 
 `base.py` does not implement a model of vehicle dynamics.
 
-You can play it
+Install the locked dependencies and run the demo with uv.
 
 ```bash
-python src/main.py
+uv sync --locked
+uv run --locked src/main.py
 ```
 
 There are some issues with JAX on OSX. This solves it
 
 ```bash
-JAX_PLATFORM_NAME=cpu python src/main.py
+JAX_PLATFORM_NAME=cpu uv run --locked src/main.py
 ```
 
 ...

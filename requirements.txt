@@ -6,3 +6,4 @@ flax        # use flax or equinox
 
 numpy
 pygame-ce
+PyYAML

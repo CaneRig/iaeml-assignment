@@ -1,0 +1,19 @@
+[project]
+name = "iaeml-assignment"
+version = "0.1.0"
+description = "JAX robotaxi environment for the IAEML course"
+readme = "readme.md"
+requires-python = ">=3.11"
+dependencies = [
+    "chex",
+    "equinox",
+    "flax",
+    "jax",
+    "numpy",
+    "optax",
+    "pygame-ce",
+    "pyyaml",
+]
+
+[tool.uv]
+package = false
