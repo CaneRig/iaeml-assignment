@@ -1,0 +1,495 @@
+{
+  "ppo": {
+    "checkpoint": {
+      "update": 20,
+      "seed": 7
+    },
+    "episodes": [
+      {
+        "map": 0,
+        "phase": 0.0,
+        "goal": true,
+        "collision": false,
+        "steps": 657,
+        "seconds": 10.95,
+        "reward": 30.407,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": -0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 672,
+        "seconds": 11.2,
+        "reward": 30.41,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 934,
+        "seconds": 15.567,
+        "reward": 30.389,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 0.75,
+        "goal": true,
+        "collision": false,
+        "steps": 904,
+        "seconds": 15.067,
+        "reward": 30.388,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 1.25,
+        "goal": true,
+        "collision": false,
+        "steps": 582,
+        "seconds": 9.7,
+        "reward": 30.425,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 1.75,
+        "goal": true,
+        "collision": false,
+        "steps": 552,
+        "seconds": 9.2,
+        "reward": 30.419,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 2.25,
+        "goal": true,
+        "collision": false,
+        "steps": 522,
+        "seconds": 8.7,
+        "reward": 30.407,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 2.75,
+        "goal": true,
+        "collision": false,
+        "steps": 784,
+        "seconds": 13.067,
+        "reward": 30.388,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 0.0,
+        "goal": true,
+        "collision": false,
+        "steps": 450,
+        "seconds": 7.5,
+        "reward": 29.718,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": -0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 450,
+        "seconds": 7.5,
+        "reward": 29.718,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 450,
+        "seconds": 7.5,
+        "reward": 29.718,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 0.75,
+        "goal": true,
+        "collision": false,
+        "steps": 739,
+        "seconds": 12.317,
+        "reward": 29.718,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 1.25,
+        "goal": true,
+        "collision": false,
+        "steps": 709,
+        "seconds": 11.817,
+        "reward": 29.704,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 1.75,
+        "goal": true,
+        "collision": false,
+        "steps": 679,
+        "seconds": 11.317,
+        "reward": 29.737,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 2.25,
+        "goal": true,
+        "collision": false,
+        "steps": 651,
+        "seconds": 10.85,
+        "reward": 29.721,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 2.75,
+        "goal": true,
+        "collision": false,
+        "steps": 619,
+        "seconds": 10.317,
+        "reward": 29.727,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 0.0,
+        "goal": true,
+        "collision": false,
+        "steps": 1913,
+        "seconds": 31.883,
+        "reward": 30.302,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": -0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 1928,
+        "seconds": 32.133,
+        "reward": 30.302,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 1898,
+        "seconds": 31.633,
+        "reward": 30.302,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 0.75,
+        "goal": true,
+        "collision": false,
+        "steps": 1868,
+        "seconds": 31.133,
+        "reward": 30.302,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 1.25,
+        "goal": true,
+        "collision": false,
+        "steps": 1838,
+        "seconds": 30.633,
+        "reward": 30.302,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 1.75,
+        "goal": true,
+        "collision": false,
+        "steps": 1808,
+        "seconds": 30.133,
+        "reward": 30.302,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 2.25,
+        "goal": true,
+        "collision": false,
+        "steps": 1778,
+        "seconds": 29.633,
+        "reward": 30.302,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 2.75,
+        "goal": true,
+        "collision": false,
+        "steps": 1748,
+        "seconds": 29.133,
+        "reward": 30.302,
+        "min_clearance": 1.0
+      }
+    ]
+  },
+  "reference": {
+    "checkpoint": null,
+    "episodes": [
+      {
+        "map": 0,
+        "phase": 0.0,
+        "goal": true,
+        "collision": false,
+        "steps": 658,
+        "seconds": 10.967,
+        "reward": 30.417,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": -0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 672,
+        "seconds": 11.2,
+        "reward": 30.388,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 936,
+        "seconds": 15.6,
+        "reward": 30.416,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 0.75,
+        "goal": true,
+        "collision": false,
+        "steps": 903,
+        "seconds": 15.05,
+        "reward": 30.41,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 1.25,
+        "goal": true,
+        "collision": false,
+        "steps": 876,
+        "seconds": 14.6,
+        "reward": 30.424,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 1.75,
+        "goal": true,
+        "collision": false,
+        "steps": 552,
+        "seconds": 9.2,
+        "reward": 30.397,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 2.25,
+        "goal": true,
+        "collision": false,
+        "steps": 522,
+        "seconds": 8.7,
+        "reward": 30.39,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 0,
+        "phase": 2.75,
+        "goal": true,
+        "collision": false,
+        "steps": 786,
+        "seconds": 13.1,
+        "reward": 30.409,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 0.0,
+        "goal": true,
+        "collision": false,
+        "steps": 451,
+        "seconds": 7.517,
+        "reward": 29.699,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": -0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 451,
+        "seconds": 7.517,
+        "reward": 29.699,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 451,
+        "seconds": 7.517,
+        "reward": 29.699,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 0.75,
+        "goal": true,
+        "collision": false,
+        "steps": 739,
+        "seconds": 12.317,
+        "reward": 29.701,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 1.25,
+        "goal": true,
+        "collision": false,
+        "steps": 709,
+        "seconds": 11.817,
+        "reward": 29.706,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 1.75,
+        "goal": true,
+        "collision": false,
+        "steps": 680,
+        "seconds": 11.333,
+        "reward": 29.708,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 2.25,
+        "goal": true,
+        "collision": false,
+        "steps": 650,
+        "seconds": 10.833,
+        "reward": 29.709,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 1,
+        "phase": 2.75,
+        "goal": true,
+        "collision": false,
+        "steps": 619,
+        "seconds": 10.317,
+        "reward": 29.71,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 0.0,
+        "goal": true,
+        "collision": false,
+        "steps": 1910,
+        "seconds": 31.833,
+        "reward": 30.275,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": -0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 1925,
+        "seconds": 32.083,
+        "reward": 30.275,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 0.25,
+        "goal": true,
+        "collision": false,
+        "steps": 1895,
+        "seconds": 31.583,
+        "reward": 30.275,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 0.75,
+        "goal": true,
+        "collision": false,
+        "steps": 1865,
+        "seconds": 31.083,
+        "reward": 30.275,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 1.25,
+        "goal": true,
+        "collision": false,
+        "steps": 1835,
+        "seconds": 30.583,
+        "reward": 30.275,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 1.75,
+        "goal": true,
+        "collision": false,
+        "steps": 1805,
+        "seconds": 30.083,
+        "reward": 30.275,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 2.25,
+        "goal": true,
+        "collision": false,
+        "steps": 1775,
+        "seconds": 29.583,
+        "reward": 30.275,
+        "min_clearance": 1.0
+      },
+      {
+        "map": 2,
+        "phase": 2.75,
+        "goal": true,
+        "collision": false,
+        "steps": 1745,
+        "seconds": 29.083,
+        "reward": 30.275,
+        "min_clearance": 1.0
+      }
+    ]
+  }
+}

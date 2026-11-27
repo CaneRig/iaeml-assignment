@@ -42,12 +42,12 @@ JAX_PLATFORM_NAME=cpu uv run --locked src/main.py
 Train a shared PPO policy on all three maps, or evaluate the included checkpoint.
 
 ```bash
-uv run --locked src/rl.py train
+uv run --locked src/rl.py train --checkpoint review-output/robotaxi_retrained.npz
 uv run --locked src/rl.py evaluate --compare
 uv run --locked src/rl.py preview
 ```
 
-In the Pygame preview, press `1`–`3` to select a map, `Tab` to switch between PPO and manual driving, `R` to restart, and `Space` to pause. Manual mode uses WASD or the arrow keys.
+In the Pygame preview, press `1`-`3` to select a map, `Tab` to switch between PPO and manual driving, `R` to restart, and `Space` to pause. Manual mode uses WASD or the arrow keys.
 
 To record the standard start on each map, add `--video-dir reports/res` to the evaluation command. Recording requires FFmpeg on PATH. The [assignment report](reports/stage_02.md) describes the controller, learning setup, and results.
 
