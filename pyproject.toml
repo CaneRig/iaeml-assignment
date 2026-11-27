@@ -13,6 +13,7 @@ dependencies = [
     "optax",
     "pygame-ce",
     "pyyaml",
+    "tqdm>=4.70.1",
 ]
 
 [tool.uv]

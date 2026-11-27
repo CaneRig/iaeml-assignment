@@ -1,0 +1,9 @@
+# Same dynamics as the demo with a tighter steering radius for the sharp turns.
+wheelbase: 1.5
+drag: 0.4
+max_speed: 3.0
+max_acceleration: 2.5
+max_braking: 7.0
+max_steering_degrees: 37.0
+goal_reward: 10.0
+collision_penalty: 10.0

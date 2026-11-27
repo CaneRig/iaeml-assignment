@@ -8,7 +8,10 @@ from utils.renderer import PygameFrontend
 
 
 class RobotaxiFrontend(PygameFrontend):
-    def handle_keys(self):
+    """Translate keyboard input into bicycle-model controls."""
+
+    def handle_keys(self) -> jax.Array:
+        """Return the acceleration and steering requested by the pressed keys."""
         keys = pygame.key.get_pressed()
         config = self.params.config
 
@@ -22,7 +25,8 @@ class RobotaxiFrontend(PygameFrontend):
         return jnp.array([acceleration, steering], dtype=jnp.float32)
 
 
-def main():
+def main() -> None:
+    """Start the manual demo with automatic episode reset."""
     key = jax.random.PRNGKey(0)
     env_params, init_state = RobotaxiEnv.init_params(
         key=key,

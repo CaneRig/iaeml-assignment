@@ -1,10 +1,14 @@
+from collections.abc import Callable, Mapping
 from functools import partial
 import jax
+import numpy as np
 import pygame
 import jax.numpy as jnp
 from jax import random
 import math
 
+from env.base import BaseEnv, BaseEnvParams, BaseEnvState
+from utils.autoreset import AutoResetWrapper
 from utils import utils
 
 FPS = 60
@@ -21,7 +25,16 @@ YELLOW = (200, 200, 50)
 # TODO: draw time
 
 class PygameFrontend:
-    def __init__(self, env, env_params, init_state, eval_mode=False, agent_fn=None):
+    """Render the simulator and accept controls from a keyboard or policy."""
+
+    def __init__(
+        self,
+        env: type[BaseEnv] | AutoResetWrapper,
+        env_params: BaseEnvParams,
+        init_state: BaseEnvState,
+        eval_mode: bool = False,
+        agent_fn: Callable[[BaseEnvState], jax.Array] | None = None,
+    ) -> None:
         pygame.init()
         self.env = env
         self.params = env_params
@@ -53,8 +66,10 @@ class PygameFrontend:
         self.rotate_to_map_vmap = jax.vmap(rotate_to_map_f, in_axes=(0))
 
     def draw_square_with_striped_circle(
-        self, center_px, square_side_px, circle_radius_px, square_color, num_stripes=6
-    ):
+        self, center_px: tuple[int, int], square_side_px: int, circle_radius_px: int,
+        square_color: tuple[int, int, int], num_stripes: int = 6,
+    ) -> None:
+        """Draw a grid cell with stripes marking its circular obstacle."""
         # Draw filled square (one cell)
         pygame.draw.rect(
             self.screen,
@@ -74,7 +89,9 @@ class PygameFrontend:
             end_pos = (int(center_px[0] + half_width), int(center_px[1] + y_offset))
             pygame.draw.line(self.screen, BLACK, start_pos, end_pos, 1)
 
-    def draw_path(self, path_array: jnp.ndarray, agent_pos_map: jnp.ndarray):
+    def draw_path(
+        self, path_array: jax.Array | np.ndarray, agent_pos_map: jax.Array | np.ndarray,
+    ) -> None:
         """
         Draws a path over the map in blue.
         - path_array: [N, 2] deltas in map coordinates (h, w)
@@ -83,7 +100,7 @@ class PygameFrontend:
         if path_array.shape[0] == 0:
             return  # nothing to draw
 
-        waypoints = jnp.vstack([agent_pos_map, path_array])
+        waypoints = np.vstack([agent_pos_map, path_array])
 
         # Convert map positions to pixel coordinates
         pixels = [
@@ -95,7 +112,10 @@ class PygameFrontend:
         for start, end in zip(pixels[:-1], pixels[1:]):
             pygame.draw.line(self.screen, BLUE, start, end, 3)
             
-    def draw_rays_transparent(self, screen: pygame.Surface, agent_pos, rays, cell_size, alpha=80):
+    def draw_rays_transparent(
+        self, screen: pygame.Surface, agent_pos: jax.Array | np.ndarray,
+        rays: jax.Array | np.ndarray, cell_size: int, alpha: int = 80,
+    ) -> None:
         """
         Draw transparent red rays from the agent's position.
 
@@ -120,7 +140,10 @@ class PygameFrontend:
 
         screen.blit(ray_surf, (0, 0))
 
-    def draw_info(self, screen: pygame.Surface, info: dict, position=(10, 10), font_size=15, line_height=25, color=(255, 255, 255)):
+    def draw_info(
+        self, screen: pygame.Surface, info: Mapping[str, object], position: tuple[int, int] = (10, 10),
+        font_size: int = 15, line_height: int = 25, color: tuple[int, int, int] = (255, 255, 255),
+    ) -> None:
         """
         Draws a dictionary of info on the screen.
 
@@ -144,7 +167,8 @@ class PygameFrontend:
             screen.blit(text_surf, (x, y))
             y += line_height
 
-    def draw(self):
+    def draw(self) -> None:
+        """Draw the current state and flip the display buffer."""
         self.screen.fill(WHITE)
 
         # To map coordinates
@@ -156,7 +180,12 @@ class PygameFrontend:
         goal_pos = self.rotate_to_map_vmap(jnp.atleast_2d(self.state.goal_pos))[0]
         agent_forward_dir = jnp.flip(self.state.agent_forward_dir) * jnp.array([-1, 1])
         rays = jnp.flip(self.obs.collision_rays, axis=-1) * jnp.array([-1, 1])[None, :]
-        # print("FLIPPED rays", rays.shape)
+        # Transfer arrays in bulk before iterating over them in Pygame.
+        path_array, static_obst_map, kin_obst_map, agent_pos, goal_pos, agent_forward_dir, rays = (
+            jax.device_get(
+                (path_array, static_obst_map, kin_obst_map, agent_pos, goal_pos, agent_forward_dir, rays)
+            )
+        )
 
         # draw path
         self.draw_path(path_array, agent_pos)
@@ -212,7 +241,8 @@ class PygameFrontend:
 
         pygame.display.flip()
 
-    def handle_keys(self):
+    def handle_keys(self) -> jax.Array:
+        """Return the movement direction requested by the pressed keys."""
         keys = pygame.key.get_pressed()
         action = jnp.array([0.0, 0.0], dtype=jnp.float32)
         if keys[pygame.K_UP] or keys[pygame.K_w]:
@@ -229,7 +259,8 @@ class PygameFrontend:
         )
         return action
 
-    def run(self):
+    def run(self) -> None:
+        """Run the event loop until the window closes."""
         while self.running:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:

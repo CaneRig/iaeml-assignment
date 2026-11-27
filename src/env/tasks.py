@@ -64,13 +64,14 @@ class BaseTaskSampler:
     kinematic_obstacles: chex.Array = field(init=False)
     kinematic_obst_velocities: chex.Array = field(init=False)
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         self.map_str = MAPS[self.map_id]
         self.height = len(self.map_str)
         self.width = len(self.map_str[0])
         self._parse_map()
 
-    def _parse_map(self):
+    def _parse_map(self) -> None:
+        """Extract start, goal, and obstacle arrays from the map glyphs."""
         static_obs = []
         kinematic_obs = []
         kinematic_vel = []

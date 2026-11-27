@@ -16,6 +16,7 @@ def rotate_2d(vec: chex.Array, theta: float) -> jnp.ndarray:
 
 
 def convert_to_map_view(vec: chex.Array, map_shape: Tuple[int, int]) -> jnp.ndarray:
+    """Convert world (x, y) to map (row, column)."""
     h, w = map_shape
     displacement = jnp.array([h - 1, 0])
     directions = jnp.array([-1, 1])
@@ -25,6 +26,7 @@ def convert_to_map_view(vec: chex.Array, map_shape: Tuple[int, int]) -> jnp.ndar
 
 
 def convert_to_world_view(vec: chex.Array, map_shape: Tuple[int, int]) -> jnp.ndarray:
+    """Convert map (row, column) to world (x, y)."""
     h, w = map_shape
     displacement = jnp.array([0, h - 1])
     directions = jnp.array([1, -1])

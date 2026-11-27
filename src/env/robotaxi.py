@@ -26,6 +26,7 @@ from env.robotaxi_config import DEFAULT_CONFIG_PATH, RobotaxiConfig, load_robota
 
 class RobotaxiParams(BaseEnvParams):
     config: RobotaxiConfig
+    replan: bool = True
 
 
 class RobotaxiState(BaseEnvState):
@@ -33,6 +34,7 @@ class RobotaxiState(BaseEnvState):
 
     heading: chex.Scalar  # Heading in radians.
     speed: chex.Scalar
+    path_start: chex.Array
 
 
 class RobotaxiObservation(BaseEnvObservation):
@@ -44,6 +46,7 @@ class RobotaxiObservation(BaseEnvObservation):
     ray_distances: chex.Array
 
     def as_vector(self) -> chex.Array:
+        """Flatten speed, route alignment, and normalized ray ranges for the policy."""
         vehicle_features = jnp.stack(
             (
                 self.normalized_speed,
@@ -72,7 +75,9 @@ class RobotaxiEnv(BaseEnv):
         fps: int = FPS,
         *,
         config_path: str | Path = DEFAULT_CONFIG_PATH,
+        replan: bool = True,
     ) -> tuple[RobotaxiParams, RobotaxiState]:
+        """Load vehicle settings and place the stopped car at the selected map start."""
         config = load_robotaxi_config(config_path)
         base_params, state = BaseEnv.init_params(
             key=key,
@@ -88,6 +93,7 @@ class RobotaxiEnv(BaseEnv):
         env_params = RobotaxiParams(
             **{field.name: getattr(base_params, field.name) for field in fields(BaseEnvParams)},
             config=config,
+            replan=replan,
         )
         forward_x, forward_y = state.agent_forward_dir
         return env_params, RobotaxiState(
@@ -101,6 +107,7 @@ class RobotaxiEnv(BaseEnv):
             path_array=state.path_array,
             heading=jnp.arctan2(forward_y, forward_x),
             speed=jnp.zeros((), dtype=state.agent_pos.dtype),
+            path_start=state.agent_pos,
         )
 
     @staticmethod
@@ -108,6 +115,7 @@ class RobotaxiEnv(BaseEnv):
     def reset(
         key: chex.PRNGKey, env_params: RobotaxiParams, init_state: RobotaxiState
     ) -> tuple[RobotaxiObservation, RobotaxiState]:
+        """Restore the supplied initial snapshot and compute its observation."""
         return RobotaxiEnv.get_observation(init_state, env_params), init_state
 
     @staticmethod
@@ -117,16 +125,13 @@ class RobotaxiEnv(BaseEnv):
         env_state: RobotaxiState,
         action: chex.Array,
         env_params: RobotaxiParams,
-    ) -> tuple[RobotaxiObservation, RobotaxiState, chex.Scalar, chex.Array, dict]:
-        # 0) Input
+    ) -> tuple[RobotaxiObservation, RobotaxiState, chex.Scalar, chex.Array, dict[str, chex.Array]]:
+        """Advance one physics tick and return reward, termination, and diagnostics."""
         dt = env_params.step_size
         config = env_params.config
         acceleration = jnp.clip(action[0], -config.max_braking, config.max_acceleration)
         steering = jnp.clip(action[1], -config.max_steering, config.max_steering)
-
-
-        # 1) Parameter update
-        # |v| = |v| + (|a| - \nu * |v|)*dt
+        # Apply linear drag before integrating the new heading and position.
         speed = jnp.clip(
             env_state.speed + (acceleration - config.drag * env_state.speed) * dt,
             0.0,
@@ -134,39 +139,40 @@ class RobotaxiEnv(BaseEnv):
         )
 
         heading = env_state.heading + speed / config.wheelbase * jnp.tan(steering) * dt
-        heading = (heading + pi) % (2 * pi) - pi # fit into [-pi/2, pi/2]
+        heading = (heading + pi) % (2 * pi) - pi  # Wrap into [-pi, pi).
 
-        forward      = jnp.stack((jnp.cos(heading), jnp.sin(heading)))
+        forward = jnp.stack((jnp.cos(heading), jnp.sin(heading)))
         displacement = speed * forward * dt
-        position     = env_state.agent_pos + displacement
-        time         = env_state.time + 1
+        position = env_state.agent_pos + displacement
+        time = env_state.time + 1
 
-        # 2) Obstacles & Collision
         moving_obstacles = BaseEnv._move_kinematic_obstacles(env_state, env_params)
-        obstacles        = jnp.concatenate((env_state.static_obstacles, moving_obstacles))
-        collision        = BaseEnv._check_collisions(position, obstacles)
+        obstacles = jnp.concatenate((env_state.static_obstacles, moving_obstacles))
+        collision = BaseEnv._check_collisions(position, obstacles)
 
-        # 3) Goal check
-        goal_reached     = BaseEnv._check_goal(position, env_state.goal_pos) & ~collision
-        timeout          = time >= env_params.max_steps_in_episode
-        done             = goal_reached | collision | timeout
+        # A collision takes precedence if the car reaches the goal on the same tick.
+        goal_reached = BaseEnv._check_goal(position, env_state.goal_pos) & ~collision
+        timeout = time >= env_params.max_steps_in_episode
+        done = goal_reached | collision | timeout
 
-        # 4) Progress 
         # Measure progress against the old route before any replanning.
         route_direction, _ = RobotaxiEnv._route_features(env_state)
         progress = jnp.dot(displacement, route_direction)
-        path = jax.lax.cond(
-            (time % env_params.fps == 0) & ~done,
-            lambda: BaseEnv._find_path(position, env_state.goal_pos, obstacles, env_params),
-            lambda: env_state.path_array,
-        )
-        
-        # 5) Reward
+        path, path_start = env_state.path_array, env_state.path_start
+        if env_params.replan:
+            path, path_start = jax.lax.cond(
+                (time % env_params.fps == 0) & ~done,
+                lambda: (
+                    BaseEnv._find_path(position, env_state.goal_pos, obstacles, env_params),
+                    position,
+                ),
+                lambda: (env_state.path_array, env_state.path_start),
+            )
+
         reward = (
             progress + config.goal_reward * goal_reached - config.collision_penalty * collision
         )
 
-        # 6) State update
         state = equinox.tree_at(
             lambda state: (
                 state.time,
@@ -176,9 +182,10 @@ class RobotaxiEnv(BaseEnv):
                 state.path_array,
                 state.heading,
                 state.speed,
+                state.path_start,
             ),
             env_state,
-            (time, position, forward, moving_obstacles, path, heading, speed),
+            (time, position, forward, moving_obstacles, path, heading, speed, path_start),
         )
         obs = RobotaxiEnv.get_observation(state, env_params)
         info = {
@@ -194,21 +201,20 @@ class RobotaxiEnv(BaseEnv):
 
     @staticmethod
     def _route_features(state: RobotaxiState) -> tuple[chex.Array, chex.Scalar]:
-        # The planner repeats its last waypoint, so ignore zero-length segments.
+        """Return the direction of the closest usable segment and its distance."""
+        # The planner's first waypoint is after the position where planning began.
+        starts = jnp.concatenate((state.path_start[None, :], state.path_array[:-1]))
+        segments = state.path_array - starts
 
-        # split into segments
-        starts = state.path_array[:-1]
-        segments = state.path_array[1:] - starts
-
-        # find nearest point 
         lengths_squared = jnp.sum(segments**2, axis=-1)
         offsets = state.agent_pos - starts
         projections = jnp.sum(offsets * segments, axis=-1)
         fractions = jnp.clip(projections / jnp.maximum(lengths_squared, 1e-8), 0.0, 1.0)
         distances = jnp.linalg.norm(offsets - fractions[:, None] * segments, axis=-1)
+        # Ignore zero-length segments from repeated terminal waypoints.
         nearest = jnp.argmin(jnp.where(lengths_squared > 0, distances, jnp.inf))
 
-        # find best direction and distance
+        # Fall back to the goal when every segment has zero length.
         goal_delta = state.goal_pos - state.agent_pos
         has_segment = lengths_squared[nearest] > 0
         direction = jnp.where(has_segment, segments[nearest], goal_delta)
@@ -220,6 +226,7 @@ class RobotaxiEnv(BaseEnv):
     def get_observation(
         env_state: RobotaxiState, env_params: RobotaxiParams
     ) -> RobotaxiObservation:
+        """Compute route alignment and ray ranges relative to the current car pose."""
         direction, distance = RobotaxiEnv._route_features(env_state)
         route_heading = jnp.arctan2(direction[1], direction[0])
         obstacles = jnp.concatenate((env_state.static_obstacles, env_state.kinematic_obstacles))

@@ -23,10 +23,12 @@ class RobotaxiConfig:
 
     @property
     def max_steering(self) -> float:
+        """Return the steering limit in radians for the simulator."""
         return radians(self.max_steering_degrees)
 
 
 def load_robotaxi_config(path: str | Path = DEFAULT_CONFIG_PATH) -> RobotaxiConfig:
+    """Read and validate vehicle settings before passing them to JAX."""
     path = Path(path)
     with path.open(encoding="utf-8") as config_file:
         data = yaml.safe_load(config_file)

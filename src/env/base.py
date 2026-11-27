@@ -37,7 +37,7 @@ PATHFINDING_MOVES_DIAG = jnp.array(
 class BaseEnvParams(equinox.Module):
     max_steps_in_episode: int
     fps: int
-    step_size: int
+    step_size: float
     map_height_width: Tuple[int, int]
     # Discritized version of the map. used to find a path
     nav_grid_shape_dtype: Tuple[chex.Shape, chex.ArrayDType]
@@ -103,10 +103,11 @@ class BaseEnv:
         path_length: int,
         discretization_scale: int = 1,
         perception_radius: float = 5,
-        num_ray_sensors: float = NUM_RAY_SENSORS,
+        num_ray_sensors: int = NUM_RAY_SENSORS,
         fov: float = FOV,
         fps: float = FPS,
     ) -> Tuple[BaseEnvParams, BaseEnvState]:
+        """Load a map, convert it to world coordinates, and plan the initial route."""
 
         if discretization_scale != 1:
             raise Exception("discretization_scale != 1 is not implemented!")
@@ -168,8 +169,8 @@ class BaseEnv:
     @partial(jax.jit, static_argnames=("env_params",))
     def reset(
         key: chex.PRNGKey, env_params: BaseEnvParams, init_state: BaseEnvState | None
-    ) -> Tuple[chex.Array, BaseEnvState]:
-
+    ) -> Tuple[BaseEnvObservation, BaseEnvState]:
+        """Return the initial state and the observation derived from it."""
         if init_state is not None:
             state = init_state
         else:
@@ -185,8 +186,9 @@ class BaseEnv:
         action: chex.Scalar | chex.Array,
         env_params: BaseEnvParams,
     ) -> Tuple[
-        chex.Array, BaseEnvState, chex.Scalar | chex.Array, chex.Array, Dict[Any, Any]
+        BaseEnvObservation, BaseEnvState, chex.Scalar | chex.Array, chex.Array, Dict[Any, Any]
     ]:
+        """Apply the base movement model and return the resulting transition."""
         # concatenate static and dynamic obstacles
         obstacles = jnp.concatenate(
             [env_state.static_obstacles, env_state.kinematic_obstacles], axis=0
@@ -253,6 +255,7 @@ class BaseEnv:
     def get_observation(
         env_state: BaseEnvState, env_params: BaseEnvParams
     ) -> BaseEnvObservation:
+        """Compute local route geometry and obstacle rays for the base agent."""
         # find the closest waypoints
         dists = jnp.linalg.norm(env_state.path_array - env_state.agent_pos, axis=1)
         closest_idx = jnp.argmin(dists)
@@ -292,13 +295,19 @@ class BaseEnv:
 
     # Protected functions
 
-    def _check_collisions(agent_pos, obstacles, circle_radius=RADIUS) -> chex.Array:
+    def _check_collisions(
+        agent_pos: chex.Array, obstacles: chex.Array, circle_radius: float = RADIUS,
+    ) -> chex.Array:
+        """Check whether the agent center is within the collision threshold."""
         distances = jnp.linalg.norm(agent_pos - obstacles, axis=1)
         
         is_colliding = distances < circle_radius - 1e-4 # give some room
         return jnp.any(is_colliding)
 
-    def _check_goal(agent_pos, goal_pos, circle_radius=RADIUS) -> chex.Array:
+    def _check_goal(
+        agent_pos: chex.Array, goal_pos: chex.Array, circle_radius: float = RADIUS,
+    ) -> chex.Array:
+        """Check whether the car is inside the destination radius."""
         return jnp.linalg.norm(agent_pos - goal_pos) < circle_radius
 
     # @partial(jax.jit, static_argnames=("env_params",))
@@ -306,7 +315,10 @@ class BaseEnv:
     #     return env_state.time >= env_params.max_steps_in_episode
 
     @partial(jax.jit, static_argnames=("env_params",))
-    def _move_kinematic_obstacles(env_state: BaseEnvState, env_params: BaseEnvParams):
+    def _move_kinematic_obstacles(
+        env_state: BaseEnvState, env_params: BaseEnvParams,
+    ) -> chex.Array:
+        """Advance moving obstacles with wraparound at the map boundaries."""
         positions = env_state.kinematic_obstacles
         velocities = env_state.kinematic_obst_velocities
         new_positions = positions + env_params.step_size * velocities
@@ -323,8 +335,10 @@ class BaseEnv:
     # ---------------------------
 
     def _collision_ray_intersections(
-        agent_pos, agent_forward_dir, obstacles, env_params: BaseEnvParams
-    ):
+        agent_pos: chex.Array, agent_forward_dir: chex.Array, obstacles: chex.Array,
+        env_params: BaseEnvParams,
+    ) -> tuple[chex.Array, chex.Array]:
+        """Return ray directions and their nearest ranges, capped at sensor range."""
         rays = BaseEnv._generate_rays(
             forward_vec=agent_forward_dir,
             n_rays=env_params.num_ray_sensors,
@@ -348,7 +362,9 @@ class BaseEnv:
     # def _goal_ray_intersections(env_state: BaseEnvState): ...
 
     @partial(jax.jit, static_argnames=("n_rays", "fov"))
-    def _generate_rays(forward_vec: jnp.ndarray, n_rays=NUM_RAY_SENSORS, fov=FOV):
+    def _generate_rays(
+        forward_vec: jnp.ndarray, n_rays: int = NUM_RAY_SENSORS, fov: float = FOV,
+    ) -> chex.Array:
         """
         Generate n_rays directions around forward_ray using pure vector operations.
         forward_ray: (2,) normalized
@@ -367,7 +383,9 @@ class BaseEnv:
         return rays
 
     @partial(jax.jit, static_argnames=("circle_radius",))
-    def _ray_circle_intersections(origins, dirs, centers, circle_radius=RADIUS):
+    def _ray_circle_intersections(
+        origins: chex.Array, dirs: chex.Array, centers: chex.Array, circle_radius: float = RADIUS,
+    ) -> chex.Array:
         """
         origins: (N, 2) or (2,)
         dirs: (N, 2) - unit vectors
@@ -413,14 +431,17 @@ class BaseEnv:
     # Path finding, planning
     # ---------------------------
 
-    def _to_grid_pos(vec_map_coord: chex.Array, discretization_scale: int):
+    def _to_grid_pos(vec_map_coord: chex.Array, discretization_scale: int) -> chex.Array:
+        """Round a scaled position to integer grid coordinates."""
         pos = discretization_scale * (vec_map_coord)
         pos = jnp.round(pos).astype(dtype=jnp.int16)
         return pos
 
     @partial(jax.jit, static_argnames=("env_params",))
-    def _construct_navigation_grid(goal_pos, obstacles, env_params: BaseEnvParams):
-        """ """
+    def _construct_navigation_grid(
+        goal_pos: chex.Array, obstacles: chex.Array, env_params: BaseEnvParams,
+    ) -> tuple[chex.Array, chex.Array]:
+        """Seed the cost grid at the goal and construct the obstacle mask."""
 
         obstacle_poses = BaseEnv._to_grid_pos(
             obstacles, env_params.discretization_scale
@@ -500,7 +521,11 @@ class BaseEnv:
         return V, navigation_grid
 
     @partial(jax.jit, static_argnames=("env_params",))
-    def _find_path(agent_pos, goal_pos, obstacles, env_params: BaseEnvParams):
+    def _find_path(
+        agent_pos: chex.Array, goal_pos: chex.Array, obstacles: chex.Array,
+        env_params: BaseEnvParams,
+    ) -> chex.Array:
+        """Propagate goal costs over the grid and trace a fixed-length route."""
         # get navigation grid
         V, mask = BaseEnv._construct_navigation_grid(goal_pos, obstacles, env_params)
         # number of waypoints in the path
