@@ -37,6 +37,8 @@ There are some issues with JAX on OSX. This solves it
 JAX_PLATFORM_NAME=cpu uv run --locked src/main.py
 ```
 
+The [assignment 1 report](reports/stage_01.md)
+
 ## Assignment 2
 
 Train a shared PPO policy on all three maps, or evaluate the included checkpoint.
